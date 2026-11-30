@@ -73,16 +73,19 @@ if uploaded_file is not None:
         stroke_color = "#FFFFFF"
 
     # Leinwand
-    canvas_result = st_canvas(
-        fill_color="rgba(255, 255, 255, 0.0)",
-        stroke_width=stroke_width,
-        stroke_color=stroke_color,
-        background_image=original_image,
-        height=original_image.height,
-        width=original_image.width,
-        drawing_mode=selected_mode,
-        key="canvas",
-    )
+  
+canvas_result = st_canvas(
+    fill_color="rgba(255, 255, 255, 0.0)",
+    stroke_width=stroke_width,
+    stroke_color=stroke_color,
+    background_image=original_image,
+    height=original_image.height,
+    width=original_image.width,
+    drawing_mode=selected_mode,
+    return_image_data=True,
+    key="canvas",
+)
+
 
     # Download
     if canvas_result.image_data is not None:
