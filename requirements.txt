@@ -1,4 +1,5 @@
 
-streamlit==1.40.1
-streamlit-drawable-canvas==0.9.0
+streamlit
+streamlit-drawable-canvas
 Pillow
+numpy
