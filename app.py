@@ -5,6 +5,7 @@ from PIL import Image
 import numpy as np
 import io
 
+# Seiteneinstellungen
 st.set_page_config(
     page_title="Image Painter",
     page_icon="🎨",
@@ -24,7 +25,7 @@ if uploaded_file is not None:
 
     original_image = Image.open(uploaded_file).convert("RGBA")
 
-    # Bild für die Leinwand verkleinern, falls nötig
+    # Bild verkleinern, falls es zu groß ist
     max_width = 900
 
     if original_image.width > max_width:
@@ -37,13 +38,13 @@ if uploaded_file is not None:
 
     st.subheader("Deine Leinwand")
 
-    # Zeichenwerkzeuge
+    # Werkzeuge
     col1, col2, col3 = st.columns(3)
 
     with col1:
         drawing_mode = st.selectbox(
             "Werkzeug",
-            ["freihändig", "Linie", "Rechteck", "Kreis", "Radierer"]
+            ["Freihand", "Linie", "Rechteck", "Kreis", "Radierer"]
         )
 
     with col2:
@@ -55,12 +56,14 @@ if uploaded_file is not None:
     with col3:
         stroke_width = st.slider(
             "Stiftgröße",
-            1, 50, 5
+            min_value=1,
+            max_value=50,
+            value=5
         )
 
-    # Zeichenmodus übersetzen
+    # Zeichenmodi
     mode_mapping = {
-        "freihändig": "freedraw",
+        "Freihand": "freedraw",
         "Linie": "line",
         "Rechteck": "rect",
         "Kreis": "circle",
@@ -72,22 +75,20 @@ if uploaded_file is not None:
     if selected_mode == "eraser":
         stroke_color = "#FFFFFF"
 
-    # Leinwand
-  
-canvas_result = st_canvas(
-    fill_color="rgba(255, 255, 255, 0.0)",
-    stroke_width=stroke_width,
-    stroke_color=stroke_color,
-    background_image=original_image,
-    height=original_image.height,
-    width=original_image.width,
-    drawing_mode=selected_mode,
-    return_image_data=True,
-    key="canvas",
-)
+    # Zeichenfläche
+    canvas_result = st_canvas(
+        fill_color="rgba(255, 255, 255, 0.0)",
+        stroke_width=stroke_width,
+        stroke_color=stroke_color,
+        background_image=original_image,
+        height=original_image.height,
+        width=original_image.width,
+        drawing_mode=selected_mode,
+        return_image_data=True,
+        key="canvas",
+    )
 
-
-    # Download
+    # Bild zum Download bereitstellen
     if canvas_result.image_data is not None:
 
         result_image = Image.fromarray(
