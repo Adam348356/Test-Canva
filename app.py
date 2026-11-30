@@ -1,59 +1,107 @@
 
 import streamlit as st
-from PIL import Image, ImageOps
 from streamlit_drawable_canvas import st_canvas
+from PIL import Image
+import numpy as np
+import io
 
-st.set_page_config(page_title="Bild bearbeiten", layout="wide")
+st.set_page_config(
+    page_title="Image Painter",
+    page_icon="🎨",
+    layout="wide"
+)
 
-st.title("Bild hochladen und darauf zeichnen")
+st.title("🎨 Image Painter")
+st.write("Lade ein Bild hoch und male direkt darauf.")
 
+# Bild hochladen
 uploaded_file = st.file_uploader(
-    "Lade ein Bild hoch",
-    type=["png", "jpg", "jpeg"]
+    "Bild hochladen",
+    type=["png", "jpg", "jpeg", "webp"]
 )
 
 if uploaded_file is not None:
-    image = ImageOps.exif_transpose(
-        Image.open(uploaded_file)
-    ).convert("RGB")
 
-    # Bild auf eine passende Größe bringen
+    original_image = Image.open(uploaded_file).convert("RGBA")
+
+    # Bild für die Leinwand verkleinern, falls nötig
     max_width = 900
-    if image.width > max_width:
-        new_height = int(image.height * max_width / image.width)
-        image = image.resize((max_width, new_height))
 
-    st.subheader("Zeichne auf dein Bild")
+    if original_image.width > max_width:
+        ratio = max_width / original_image.width
+        new_size = (
+            max_width,
+            int(original_image.height * ratio)
+        )
+        original_image = original_image.resize(new_size)
 
-    stroke_color = st.color_picker(
-        "Farbe auswählen",
-        "#ff0000"
-    )
+    st.subheader("Deine Leinwand")
 
-    stroke_width = st.slider(
-        "Strichbreite",
-        1,
-        30,
-        5
-    )
+    # Zeichenwerkzeuge
+    col1, col2, col3 = st.columns(3)
 
+    with col1:
+        drawing_mode = st.selectbox(
+            "Werkzeug",
+            ["freihändig", "Linie", "Rechteck", "Kreis", "Radierer"]
+        )
+
+    with col2:
+        stroke_color = st.color_picker(
+            "Farbe",
+            "#FF0000"
+        )
+
+    with col3:
+        stroke_width = st.slider(
+            "Stiftgröße",
+            1, 50, 5
+        )
+
+    # Zeichenmodus übersetzen
+    mode_mapping = {
+        "freihändig": "freedraw",
+        "Linie": "line",
+        "Rechteck": "rect",
+        "Kreis": "circle",
+        "Radierer": "eraser"
+    }
+
+    selected_mode = mode_mapping[drawing_mode]
+
+    if selected_mode == "eraser":
+        stroke_color = "#FFFFFF"
+
+    # Leinwand
     canvas_result = st_canvas(
-        fill_color="rgba(0, 0, 0, 0)",
+        fill_color="rgba(255, 255, 255, 0.0)",
         stroke_width=stroke_width,
         stroke_color=stroke_color,
-        background_image=image,
-        background_color=None,
-        height=image.height,
-        width=image.width,
-        drawing_mode="freedraw",
+        background_image=original_image,
+        height=original_image.height,
+        width=original_image.width,
+        drawing_mode=selected_mode,
         key="canvas",
     )
 
+    # Download
     if canvas_result.image_data is not None:
-        st.subheader("Deine Zeichnung")
 
-        st.image(
-            canvas_result.image_data,
-            caption="Bild mit Zeichnung",
+        result_image = Image.fromarray(
+            canvas_result.image_data.astype("uint8")
+        ).convert("RGBA")
+
+        buffer = io.BytesIO()
+        result_image.save(buffer, format="PNG")
+        buffer.seek(0)
+
+        st.download_button(
+            label="⬇️ Bild herunterladen",
+            data=buffer,
+            file_name="mein_bild.png",
+            mime="image/png",
             use_container_width=True
         )
+
+else:
+    st.info("Bitte lade zuerst ein Bild hoch.")
